@@ -4,60 +4,79 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Homeopátiás leltár</title>
+<script>document.documentElement.dataset.theme=localStorage.hl_theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")</script>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#eef2ef;--card:#fff;--ink:#1c2a26;--mute:#5d6e68;--pine:#1f4d43;--pine2:#2c6a5c;--mist:#e1e9e4;--line:#cfdad4;--amber:#a86a0c;--amberbg:#fbf1dc;--red:#b3392f;--redbg:#fbe6e3;--ok:#2d7a4f;--okbg:#e2f2e8}
-*{box-sizing:border-box}
+:root{color-scheme:light;--bg:#e8f1f9;--card:#fff;--ink:#12202d;--mute:#586b7d;--prim:#0f5c94;--acc:#0f5c94;--mist:#dce9f5;--line:#c7d8e8;--field:#fff;--amber:#8a5a00;--amberbg:#fcefd0;--red:#b3392f;--redbg:#fbe4e1;--ok:#1f7a4d;--okbg:#ddf1e6;--head:#0c5489}
+[data-theme=dark]{color-scheme:dark;--bg:#0b1520;--card:#122131;--ink:#e7eff7;--mute:#97abbe;--prim:#1d78bb;--acc:#7cc0f0;--mist:#1a3248;--line:#27425b;--field:#0e1b29;--amber:#f0c36a;--amberbg:#3a2e12;--red:#ff9a90;--redbg:#40201d;--ok:#7fd8a4;--okbg:#163326;--head:#0c3556}
+*{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'Instrument Sans',system-ui,sans-serif}
-h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;margin:0}
-header{background:var(--pine);color:#fff;padding:14px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
-header h1{font-size:22px}
-.chip{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12.5px;font-weight:500;background:var(--mist);color:var(--pine)}
-.chip.ok{background:var(--okbg);color:var(--ok)}.chip.err,.chip.late{background:var(--redbg);color:var(--red)}.chip.due{background:var(--amberbg);color:var(--amber)}.chip.wait{background:var(--mist);color:var(--pine)}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;margin:0}h3{font-size:16px}
+header{background:var(--head);color:#fff;padding:12px 20px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+header h1{font-size:22px}.hr{display:flex;gap:8px;align-items:center}
+.ib{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;width:38px;height:38px;padding:0;display:inline-grid;place-items:center}
+.ib.on{background:rgba(255,255,255,.34)}
+.chip{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12.5px;font-weight:500;background:var(--mist);color:var(--acc)}
+.chip.ok{background:var(--okbg);color:var(--ok)}.chip.err,.chip.late{background:var(--redbg);color:var(--red)}.chip.due{background:var(--amberbg);color:var(--amber)}.chip.wait{background:var(--mist);color:var(--acc)}
+header .chip{background:rgba(255,255,255,.16);color:#fff}
+header .chip.ok::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#7be0a4;margin-right:6px}
+header .chip.err{background:#ffe3e0;color:#9a2a20}
 nav{display:flex;gap:4px;padding:10px 20px 0;max-width:1100px;margin:auto;overflow-x:auto}
-nav button{border:0;background:none;padding:10px 16px;font:inherit;font-weight:500;color:var(--mute);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
-nav button.on{color:var(--pine);border-color:var(--pine)}
+nav button{border:0;background:none;padding:10px 16px;font-weight:500;color:var(--mute);border-bottom:3px solid transparent;white-space:nowrap;border-radius:0}
+nav button.on{color:var(--acc);border-color:var(--acc)}
 main,#log{max-width:1100px;margin:16px auto;padding:0 20px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:16px}
 .row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
-.stat b{display:block;font:600 30px Fraunces,Georgia,serif;color:var(--pine)}
+.stat b{display:block;font:600 30px Fraunces,Georgia,serif;color:var(--acc)}
 .two{display:grid;grid-template-columns:300px 1fr;gap:16px;align-items:start}
 @media(max-width:760px){.two{grid-template-columns:1fr}}
 button,input,select,textarea{font:inherit}
-button{cursor:pointer;border-radius:7px;padding:7px 14px;border:1px solid var(--pine);background:#fff;color:var(--pine);font-weight:500}
-button.primary{background:var(--pine);color:#fff}button.danger{background:var(--red);border-color:var(--red);color:#fff}
+button{cursor:pointer;border-radius:7px;padding:7px 14px;border:1px solid var(--acc);background:var(--card);color:var(--acc);font-weight:500}
+button.primary{background:var(--prim);border-color:var(--prim);color:#fff}button.danger{background:#b3392f;border-color:#b3392f;color:#fff}
 button.ghost{border-color:var(--line);color:var(--mute)}button.sm{padding:3px 10px;font-size:13px}
-button:hover{filter:brightness(.95)}
+button:hover{filter:brightness(1.08)}
 :focus-visible{outline:3px solid #e0a43a;outline-offset:2px}
 label{display:block;font-weight:500;font-size:13.5px;margin:10px 0 3px;color:var(--mute)}
-input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink)}
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:var(--field);color:var(--ink)}
 .wrap{overflow-x:auto}table{width:100%;border-collapse:collapse}
 th{text-align:left;font-weight:600;font-size:13px;color:var(--mute);border-bottom:2px solid var(--line);padding:8px}
 td{padding:9px 8px;border-bottom:1px solid var(--mist);vertical-align:top}
 .muted{color:var(--mute)}
-.list button.item{display:block;width:100%;text-align:left;border:1px solid var(--line);margin-bottom:6px;padding:9px 12px;background:#fff}
-.list button.item.on{border-color:var(--pine);background:var(--mist)}
+.list button.item{display:block;width:100%;text-align:left;border:1px solid var(--line);margin-bottom:6px;padding:9px 12px;color:var(--ink)}
+.list button.item.on{border-color:var(--acc);background:var(--mist)}
 .low{color:var(--red);font-weight:600}
 .qty{display:inline-flex;gap:6px;align-items:center}
-dialog{border:0;border-radius:12px;padding:0;width:min(480px,94vw);box-shadow:0 12px 40px #0004}
-dialog::backdrop{background:#10201b88}
+dialog{border:0;border-radius:12px;padding:0;width:min(480px,94vw);box-shadow:0 12px 40px #0006;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#04101c99}
 .dlgbox{padding:22px}.btns{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
-#log ul{list-style:none;margin:10px 0 0;padding:0;max-height:340px;overflow:auto}
+.warn{margin-top:10px;padding:10px 12px;border-radius:8px;background:var(--amberbg);color:var(--amber);border:1px solid var(--amber);font-size:13.5px}
+#log ul{list-style:none;margin:12px 0 0;padding:0;max-height:340px;overflow:auto}
 #log li{padding:5px 0;border-bottom:1px solid var(--mist);font-size:13.5px}
 #log time{color:var(--mute);margin-right:8px;font-variant-numeric:tabular-nums}
+.logh{display:flex;width:100%;align-items:center;gap:12px;border:0;background:none;padding:0;text-align:left;color:var(--ink)}
+.logh .note{flex:1}.chev{color:var(--acc)}
 .note{font-size:13px;color:var(--mute)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
+.tile{background:var(--mist);border-radius:8px;padding:10px 12px;font-size:13px;color:var(--mute)}
+.tile b{display:block;font:600 26px Fraunces,Georgia,serif;color:var(--acc)}.tile small{display:block;font-size:12px}
+.chart svg{width:100%;height:auto;margin-top:6px}.bar{fill:var(--prim)}.bv{fill:var(--ink);font-size:11px}.bl{fill:var(--mute);font-size:11px}
+.hb{display:grid;grid-template-columns:minmax(110px,40%) 1fr 28px;gap:8px;align-items:center;margin:5px 0;font-size:13.5px}
+.hb i{display:block;height:10px;border-radius:5px;background:var(--prim)}.hb b{text-align:right}
 </style>
 </head>
 <body>
 <header>
   <h1>Homeopátiás leltár</h1>
-  <span id="sync" class="chip"></span>
+  <div class="hr"><span id="sync" class="chip"></span>
+    <button class="ib" id="themeBtn" data-a="theme" aria-label="Sötét és világos mód váltása"></button>
+    <button class="ib" id="gear" data-a="tab" data-id="set" aria-label="Beállítások" title="Beállítások"></button></div>
 </header>
 <nav id="nav"></nav>
 <main id="main"></main>
 <div id="logbox"></div>
 <dialog id="dlg"></dialog>
+<dialog id="dlg2"></dialog>
 
 <script>
 const $=s=>document.querySelector(s);
@@ -303,13 +322,15 @@ const dlg=$('#dlg');
 function openForm(title,html,fn){
   dlg.innerHTML=`<form class="dlgbox"><h3>${title}</h3>${html}<div class="btns"><button type="button" class="ghost" data-a="close">Mégse</button><button class="primary">Mentés</button></div></form>`;
   dlg.onclose=null;const f=dlg.querySelector('form');
-  f.onsubmit=e=>{e.preventDefault();fn(Object.fromEntries(new FormData(f)));dlg.close()};
+  f.onsubmit=e=>{e.preventDefault();if(fn(Object.fromEntries(new FormData(f)))!==false)dlg.close()};
   dlg.showModal();return f;
 }
-function confirmDel(text,fn){
-  dlg.innerHTML=`<form method="dialog" class="dlgbox"><h3>Törlés megerősítése</h3><p>${text}</p><div class="btns"><button value="cancel" class="ghost">Mégse</button><button value="ok" class="danger">Igen, törlöm</button></div></form>`;
-  dlg.returnValue='';dlg.onclose=()=>{if(dlg.returnValue=='ok')fn()};dlg.showModal();
+const dlg2=$('#dlg2');
+function confirmX(title,text,ok,fn,danger){
+  dlg2.innerHTML=`<form method="dialog" class="dlgbox"><h3>${title}</h3><p>${text}</p><div class="btns"><button value="cancel" class="ghost">Mégse</button><button value="ok" class="${danger?'danger':'primary'}">${ok}</button></div></form>`;
+  dlg2.returnValue='';dlg2.onclose=()=>{if(dlg2.returnValue=='ok')fn()};dlg2.showModal();
 }
+const confirmDel=(text,fn)=>confirmX('Törlés megerősítése',text,'Igen, törlöm',fn,true);
 const fld=(l,n,v='',a='')=>`<label>${l}<input name="${n}" value="${esc(v)}" ${a}></label>`;
 const dl=(id,arr)=>`<datalist id="${id}">${arr.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;
 const brandList=()=>[...new Set([...BRANDS,...S.remedies.map(r=>r.brand).filter(Boolean)])];
@@ -353,20 +374,32 @@ function clientForm(id){
       else{const n={id:uid(),...o};S.clients.push(n);sel=n.id;addLog('Új kliens felvéve: '+o.name)}
     });
 }
+function conflict(cid,iso,ex){
+  const t=new Date(iso).getTime();let best=null;
+  S.doses.filter(x=>x.clientId==cid&&x.id!=ex&&x.date<=iso).forEach(x=>{const k=control(x);if(k&&t<=addDays(k.to,1).getTime()&&(!best||k.to>best.k.to))best={d:x,k}});
+  return best;
+}
+const warnTxt=(cid,c)=>`<b>Figyelem:</b> az előző beadás (${esc(rName(c.d))}, ${fmtX(c.d)}) kontroll időablaka (${fmtDay(c.k.from)} – ${fmtDay(c.k.to)}) még nem zárult le. Új szert csak saját felelősségre ${cid=='own'?'vegyél be':'adj be'}.`;
 function doseForm(cid,id){
   const d0=S.doses.find(x=>x.id==id)||{remedyId:'',name:'',potency:'',brand:'',dose:'',date:new Date().toISOString(),note:''};
   const f=openForm(id?'Beadás szerkesztése':'Új beadás',
     `<label>Szer a készletből<select name="rid"><option value="">Egyéb (kézi megadás)</option>${S.remedies.map(r=>`<option value="${r.id}" ${r.id==d0.remedyId?'selected':''}>${esc(rName(r))}${r.brand?' – '+esc(r.brand):''}</option>`).join('')}</select></label>`+
     fld('Szer neve','name',d0.name,'required')+fld('Potencia','potency',d0.potency,'list="pots" required placeholder="pl. 30C"')+
     fld('Gyártó','brand',d0.brand,'list="brands"')+fld('Adag','dose',d0.dose||'','placeholder="pl. 1x3"')+
-    fld('Bevétel ideje','date',loc(d0.date),'type="datetime-local" required')+
+    fld('Bevétel ideje','date',loc(d0.date),'type="datetime-local" required')+'<div id="warn" class="warn" hidden></div>'+
     `<p class="note">Alapértelmezés: most vette be. Szükség esetén módosítsd az időpontot.</p><label>Megjegyzés<textarea name="note" rows="2">${esc(d0.note)}</textarea></label>`+dl('pots',POTS)+dl('brands',brandList()),
     d=>{
       const o={remedyId:d.rid,name:d.name.trim(),potency:d.potency.trim(),brand:d.brand.trim(),dose:d.dose.trim(),date:new Date(d.date).toISOString(),note:d.note.trim()};
       const cn=cid=='own'?'Saját szedés':S.clients.find(x=>x.id==cid).name;
-      if(id){Object.assign(S.doses.find(x=>x.id==id),o);addLog(`Beadás módosítva: ${cn} – ${rName(o)}, ${fmtX(o)}`)}
-      else{S.doses.push({id:uid(),clientId:cid,...o});addLog(`Beadás: ${cn} – ${rName(o)}, ${fmtX(o)}`)}
+      const apply=forced=>{const tag=forced?' [kontroll időablak alatt, saját felelősségre]':'';
+        if(id){Object.assign(S.doses.find(x=>x.id==id),o);addLog(`Beadás módosítva: ${cn} – ${rName(o)}, ${fmtX(o)}${tag}`)}
+        else{S.doses.push({id:uid(),clientId:cid,...o});addLog(`Beadás: ${cn} – ${rName(o)}, ${fmtX(o)}${tag}`)}};
+      const cf=conflict(cid,o.date,id);
+      if(cf){confirmX('Figyelmeztetés',warnTxt(cid,cf),'Mentés saját felelősségre',()=>{apply(true);dlg.close()},true);return false}
+      apply(false);
     });
+  const chk=()=>{const w=f.querySelector('#warn'),v=f.date.value,c=v?conflict(cid,new Date(v).toISOString(),id):null;w.hidden=!c;if(c)w.innerHTML=warnTxt(cid,c)};
+  f.date.oninput=chk;chk();
   f.rid.onchange=()=>{const r=S.remedies.find(x=>x.id==f.rid.value);if(r){f.name.value=r.name;f.potency.value=r.potency;f.brand.value=r.brand}};
 }
 function clients(){
@@ -380,10 +413,30 @@ function clients(){
     <div class="wrap"><table><tr><th>Bevétel ideje</th><th>Szer</th><th>Potencia</th><th>Adag</th><th>Következő kontroll (elméleti)</th><th></th></tr>
     ${D.map(d=>`<tr><td>${fmtX(d)}</td><td><b>${esc(d.name)}</b>${d.brand?`<br><span class="note">${esc(d.brand)}</span>`:''}${d.note?`<br><span class="note">${esc(d.note)}</span>`:''}</td><td>${esc(d.potency)}</td><td>${esc(d.dose)}</td><td>${ctrlHtml(d)}</td>
     <td><button class="sm" data-a="editD" data-id="${d.id}">Szerkeszt</button> <button class="sm ghost" data-a="delD" data-id="${d.id}">Töröl</button></td></tr>`).join('')||'<tr><td colspan="6" class="muted">Még nincs beadás rögzítve.</td></tr>'}
-    </table></div></div>`;
+    </table></div></div>`+statsHtml(D,'Statisztika – '+c.name);
   }
   return `<div class="two"><div class="card list"><div class="row"><h2>Kliensek</h2><button class="primary sm" data-a="newC">Új</button></div><div style="margin-top:12px">
   ${L.map(x=>`<button class="item ${x.id==sel?'on':''}" data-a="selC" data-id="${x.id}">${esc(x.name)}<span class="note"> · ${S.doses.filter(d=>d.clientId==x.id).length} beadás</span></button>`).join('')||'<span class="muted">Még nincs kliens.</span>'}</div></div><div>${det}</div></div>`;
+}
+
+const MN=['jan','feb','márc','ápr','máj','jún','júl','aug','szept','okt','nov','dec'];
+function statsHtml(D,title){
+  const n=new Date(),y=n.getFullYear(),m=n.getMonth(),per=f=>D.filter(d=>f(new Date(d.date))).length;
+  const T=[['Összesen',D.length,new Set(D.map(d=>d.name.trim().toLowerCase())).size+' különböző szer'],
+    ['Ebben a hónapban',per(x=>x.getFullYear()==y&&x.getMonth()==m)],
+    ['Ebben a negyedévben',per(x=>x.getFullYear()==y&&Math.floor(x.getMonth()/3)==Math.floor(m/3))],
+    ['Ebben a félévben',per(x=>x.getFullYear()==y&&Math.floor(x.getMonth()/6)==Math.floor(m/6))],
+    ['Ebben az évben',per(x=>x.getFullYear()==y)],['Előző évben',per(x=>x.getFullYear()==y-1)]];
+  const B=[];for(let i=11;i>=0;i--){const q=new Date(y,m-i,1);B.push({l:MN[q.getMonth()],y:q.getFullYear(),c:per(x=>x.getFullYear()==q.getFullYear()&&x.getMonth()==q.getMonth())})}
+  const mx=Math.max(1,...B.map(b=>b.c)),bw=34,gap=(600-12*bw)/13;
+  const bars=B.map((b,i)=>{const h=Math.round(b.c/mx*100),x=gap+i*(bw+gap),cx=x+bw/2;
+    return `<rect x="${x}" y="${120-h}" width="${bw}" height="${h}" rx="4" class="bar"/><text x="${cx}" y="${114-h}" text-anchor="middle" class="bv">${b.c||''}</text><text x="${cx}" y="138" text-anchor="middle" class="bl">${b.l}</text>${i==0||b.l=='jan'?`<text x="${cx}" y="153" text-anchor="middle" class="bl">${b.y}</text>`:''}`}).join('');
+  const C={};D.forEach(d=>{const k=d.name.trim();C[k]=(C[k]||0)+1});
+  const top=Object.entries(C).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'hu')).slice(0,5),tm=top.length?top[0][1]:1;
+  return `<div class="card"><h2>${esc(title)}</h2>
+  <div class="tiles">${T.map(x=>`<div class="tile"><b>${x[1]}</b>${x[0]}${x[2]?`<small>${x[2]}</small>`:''}</div>`).join('')}</div>
+  <div class="chart"><h3>Szerek havonta (elmúlt 12 hónap)</h3><svg viewBox="0 0 600 158" role="img" aria-label="Oszlopdiagram a havi szerekről">${bars}</svg></div>
+  ${top.length?`<h3 style="margin-top:14px">Leggyakoribb szerek</h3>${top.map(([k,v])=>`<div class="hb"><span>${esc(k)}</span><i style="width:${Math.max(4,v/tm*100)}%"></i><b>${v}</b></div>`).join('')}`:''}</div>`;
 }
 
 function own(){
@@ -392,7 +445,7 @@ function own(){
   <div class="wrap"><table><tr><th>Bevétel ideje</th><th>Szer</th><th>Potencia</th><th>Adag</th><th>Következő kontroll (elméleti)</th><th></th></tr>
   ${D.map(d=>`<tr><td>${fmtX(d)}</td><td><b>${esc(d.name)}</b>${d.brand?`<br><span class="note">${esc(d.brand)}</span>`:''}${d.note?`<br><span class="note">${esc(d.note)}</span>`:''}</td><td>${esc(d.potency)}</td><td>${esc(d.dose)}</td><td>${ctrlHtml(d)}</td>
   <td><button class="sm" data-a="editD" data-id="${d.id}">Szerkeszt</button> <button class="sm ghost" data-a="delD" data-id="${d.id}">Töröl</button></td></tr>`).join('')||'<tr><td colspan="6" class="muted">Még nincs rögzített bevétel.</td></tr>'}
-  </table></div></div>`;
+  </table></div></div>`+statsHtml(D,'Statisztika – saját szedés');
 }
 
 /* ---------- áttekintés ---------- */
@@ -402,7 +455,7 @@ function home(){
   return `<div class="grid"><div class="card stat"><b>${S.remedies.length}</b>szer a készletben${low?`<br><span class="low">${low} fogyott el</span>`:''}</div>
   <div class="card stat"><b>${S.clients.length}</b>kliens</div><div class="card stat"><b>${S.doses.filter(d=>d.clientId!='own'&&d.date>=since).length}</b>beadás az elmúlt 30 napban</div></div>
   <div class="card"><h2>Közelgő kontrollok</h2><p class="note">Kliensenként a legutóbbi beadás alapján.</p><div class="wrap"><table><tr><th>Kliens</th><th>Utolsó beadás</th><th>Kontroll időablak</th></tr>
-  ${up.map(u=>`<tr><td><button class="sm" data-a="selC" data-id="${u.c.id}">${esc(u.c.name)}</button></td><td>${esc(rName(u.d))}<br><span class="note">${fmtX(u.d)}</span></td><td>${fmtDay(u.k.from)} – ${fmtDay(u.k.to)}<br><span class="chip ${u.k.cls}">${u.k.st}</span></td></tr>`).join('')||'<tr><td colspan="3" class="muted">Nincs kontrollra váró beadás.</td></tr>'}</table></div></div>`;
+  ${up.map(u=>`<tr><td><button class="sm" data-a="selC" data-id="${u.c.id}">${esc(u.c.name)}</button></td><td>${esc(rName(u.d))}<br><span class="note">${fmtX(u.d)}</span></td><td>${fmtDay(u.k.from)} – ${fmtDay(u.k.to)}<br><span class="chip ${u.k.cls}">${u.k.st}</span></td></tr>`).join('')||'<tr><td colspan="3" class="muted">Nincs kontrollra váró beadás.</td></tr>'}</table></div></div>`+statsHtml(S.doses.filter(d=>d.clientId!='own'),'Statisztika – kliensek összesen');
 }
 
 /* ---------- beállítások ---------- */
@@ -415,21 +468,27 @@ function settings(){
 }
 
 /* ---------- megjelenítés ---------- */
-const TABS=[['home','Áttekintés'],['rem','Készlet'],['cli','Kliensek'],['own','Saját szereim'],['set','Beállítások']];
+const svg=p=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const ICO={gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+ sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',moon:'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'};
+let theme=document.documentElement.dataset.theme||'light';
+const TABS=[['home','Áttekintés'],['rem','Készlet'],['cli','Kliensek'],['own','Saját szereim']];
 function render(){
   $('#nav').innerHTML=TABS.map(t=>`<button class="${t[0]==view?'on':''}" data-a="tab" data-id="${t[0]}">${t[1]}</button>`).join('');
   const fo=document.activeElement&&document.activeElement.id=='q';
   $('#main').innerHTML={home,rem:remedies,cli:clients,own,set:settings}[view]();
-  const L=S.log,rows=(logAll?L:L.slice(0,6)).map(l=>`<li><time>${fmtD(l.ts)}</time>${esc(l.msg)}</li>`).join('')||'<li class="muted">Még nincs bejegyzés.</li>';
-  $('#logbox').innerHTML=`<section class="card" id="log"><div class="row"><h2>Napló</h2><button class="ghost sm" data-a="logall">${logAll?'Kevesebb':'Teljes napló ('+L.length+')'}</button></div><ul>${rows}</ul></section>`;
+  const L=S.log,rows=L.map(l=>`<li><time>${fmtD(l.ts)}</time>${esc(l.msg)}</li>`).join('')||'<li class="muted">Még nincs bejegyzés.</li>';
+  $('#logbox').innerHTML=`<section class="card" id="log"><button class="logh" data-a="logall" aria-expanded="${logAll}"><h2>Napló</h2><span class="note">${L.length} bejegyzés${L.length&&!logAll?', utolsó: '+fmtD(L[0].ts):''}</span><span class="chev">${logAll?'▴':'▾'}</span></button>${logAll?`<ul>${rows}</ul>`:''}</section>`;
   const qi=$('#q');if(qi){qi.oninput=()=>{q=qi.value;const p=qi.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(p,p)}}
   const cf=$('#cfg');if(cf)cf.onsubmit=e=>{e.preventDefault();cfg=Object.fromEntries(new FormData(cf));Object.keys(cfg).forEach(k=>cfg[k]=cfg[k].trim());localStorage.hl_cfg=JSON.stringify(cfg);addLog('Szinkron beállítások mentve');pull()};
+  $('#themeBtn').innerHTML=svg(theme=='dark'?ICO.sun:ICO.moon);$('#themeBtn').title=theme=='dark'?'Világos mód':'Sötét mód';
+  $('#gear').innerHTML=svg(ICO.gear);$('#gear').classList.toggle('on',view=='set');
   drawSync();
 }
 
 /* ---------- műveletek ---------- */
 const A={
-  tab:id=>{view=id;q='';render()},close:()=>dlg.close(),logall:()=>{logAll=!logAll;render()},
+  tab:id=>{view=id;q='';render()},theme:()=>{theme=theme=='dark'?'light':'dark';document.documentElement.dataset.theme=theme;localStorage.hl_theme=theme;render()},close:()=>dlg.close(),logall:()=>{logAll=!logAll;render()},
   newR:()=>remedyForm(),editR:id=>remedyForm(id),
   delR:id=>{const r=S.remedies.find(x=>x.id==id);confirmDel(`Biztosan törlöd ezt a szert: <b>${esc(rName(r))}</b>?`,()=>{S.remedies=S.remedies.filter(x=>x.id!=id);addLog('Törölve (szer): '+rName(r)+(r.brand?' – '+r.brand:''))})},
   qty:(id,b)=>{const r=S.remedies.find(x=>x.id==id),n=Math.max(0,r.qty+ +b.dataset.d);if(n==r.qty)return;const o=r.qty;r.qty=n;addLog(`Készlet: ${rName(r)} ${o} → ${n} db`)},
