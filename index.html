@@ -238,22 +238,29 @@ const hd=()=>({Authorization:'Bearer '+cfg.token,Accept:'application/vnd.github+
 const ready=()=>cfg.token&&G('owner');
 function setSync(s,m=''){sync={s,t:s=='ok'?new Date():sync.t,m};drawSync()}
 async function getRemote(){
-  const r=await fetch(url()+'?ref='+(G('branch')),{headers:hd(),cache:'no-store'});
+  const r=await fetch(url()+'?ref='+(G('branch'))+'&t='+Date.now(),{headers:hd(),cache:'no-store'});
   if(r.status==404)return null;
   if(!r.ok)throw new Error('GitHub hiba: '+r.status);
   const j=await r.json();return{sha:j.sha,data:JSON.parse(dec(j.content))};
 }
+let pushing=false,again=false;
 async function push(){
   if(!ready()){setSync('local');return}
-  setSync('busy');
+  if(pushing){again=true;return}
+  pushing=true;setSync('busy');
   try{
-    const r=await getRemote();
-    const body={message:'Adatok frissítése '+new Date().toISOString(),content:enc(JSON.stringify(S,null,1)),branch:G('branch')};
-    if(r)body.sha=r.sha;
-    const x=await fetch(url(),{method:'PUT',headers:hd(),body:JSON.stringify(body)});
-    if(!x.ok)throw new Error('GitHub hiba: '+x.status);
-    setSync('ok');
+    for(let i=0;i<4;i++){
+      const r=await getRemote();
+      const body={message:'Adatok frissítése '+new Date().toISOString(),content:enc(JSON.stringify(S,null,1)),branch:G('branch')};
+      if(r)body.sha=r.sha;
+      const x=await fetch(url(),{method:'PUT',headers:hd(),body:JSON.stringify(body)});
+      if(x.ok){setSync('ok');break}
+      if((x.status==409||x.status==422)&&i<3){await new Promise(z=>setTimeout(z,600*(i+1)));continue}
+      throw new Error('GitHub hiba: '+x.status);
+    }
   }catch(e){setSync('err',e.message)}
+  pushing=false;
+  if(again){again=false;push()}
 }
 async function pull(){
   if(!ready()){setSync('local');return}
