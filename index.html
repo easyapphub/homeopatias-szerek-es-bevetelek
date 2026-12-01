@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Homeopátiás leltár</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2ef;--card:#fff;--ink:#1c2a26;--mute:#5d6e68;--pine:#1f4d43;--pine2:#2c6a5c;--mist:#e1e9e4;--line:#cfdad4;--amber:#a86a0c;--amberbg:#fbf1dc;--red:#b3392f;--redbg:#fbe6e3;--ok:#2d7a4f;--okbg:#e2f2e8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'Instrument Sans',system-ui,sans-serif}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;margin:0}
+header{background:var(--pine);color:#fff;padding:14px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+header h1{font-size:22px}
+.chip{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12.5px;font-weight:500;background:var(--mist);color:var(--pine)}
+.chip.ok{background:var(--okbg);color:var(--ok)}.chip.err,.chip.late{background:var(--redbg);color:var(--red)}.chip.due{background:var(--amberbg);color:var(--amber)}.chip.wait{background:var(--mist);color:var(--pine)}
+nav{display:flex;gap:4px;padding:10px 20px 0;max-width:1100px;margin:auto;overflow-x:auto}
+nav button{border:0;background:none;padding:10px 16px;font:inherit;font-weight:500;color:var(--mute);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+nav button.on{color:var(--pine);border-color:var(--pine)}
+main,#log{max-width:1100px;margin:16px auto;padding:0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:16px}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.stat b{display:block;font:600 30px Fraunces,Georgia,serif;color:var(--pine)}
+.two{display:grid;grid-template-columns:300px 1fr;gap:16px;align-items:start}
+@media(max-width:760px){.two{grid-template-columns:1fr}}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;border-radius:7px;padding:7px 14px;border:1px solid var(--pine);background:#fff;color:var(--pine);font-weight:500}
+button.primary{background:var(--pine);color:#fff}button.danger{background:var(--red);border-color:var(--red);color:#fff}
+button.ghost{border-color:var(--line);color:var(--mute)}button.sm{padding:3px 10px;font-size:13px}
+button:hover{filter:brightness(.95)}
+:focus-visible{outline:3px solid #e0a43a;outline-offset:2px}
+label{display:block;font-weight:500;font-size:13.5px;margin:10px 0 3px;color:var(--mute)}
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink)}
+.wrap{overflow-x:auto}table{width:100%;border-collapse:collapse}
+th{text-align:left;font-weight:600;font-size:13px;color:var(--mute);border-bottom:2px solid var(--line);padding:8px}
+td{padding:9px 8px;border-bottom:1px solid var(--mist);vertical-align:top}
+.muted{color:var(--mute)}
+.list button.item{display:block;width:100%;text-align:left;border:1px solid var(--line);margin-bottom:6px;padding:9px 12px;background:#fff}
+.list button.item.on{border-color:var(--pine);background:var(--mist)}
+.low{color:var(--red);font-weight:600}
+.qty{display:inline-flex;gap:6px;align-items:center}
+dialog{border:0;border-radius:12px;padding:0;width:min(480px,94vw);box-shadow:0 12px 40px #0004}
+dialog::backdrop{background:#10201b88}
+.dlgbox{padding:22px}.btns{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+#log ul{list-style:none;margin:10px 0 0;padding:0;max-height:340px;overflow:auto}
+#log li{padding:5px 0;border-bottom:1px solid var(--mist);font-size:13.5px}
+#log time{color:var(--mute);margin-right:8px;font-variant-numeric:tabular-nums}
+.note{font-size:13px;color:var(--mute)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Homeopátiás leltár</h1>
+  <span id="sync" class="chip"></span>
+</header>
+<nav id="nav"></nav>
+<main id="main"></main>
+<div id="logbox"></div>
+<dialog id="dlg"></dialog>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10);
+const BRANDS=['Boiron','Helios UK - Miroslav Novák CZ','Helios UK - VickyWall SK'];
+const POTS=['6C','9C','12C','15C','30C','200C','1M','10M','50M','LM1','LM2','LM3','LM6'];
+const enc=s=>btoa(unescape(encodeURIComponent(s)));
+const dec=s=>decodeURIComponent(escape(atob(s.replace(/\n/g,''))));
+const fmtD=d=>new Date(d).toLocaleString('hu-HU',{dateStyle:'medium',timeStyle:'medium'});
+const fmtM=d=>new Date(d).toLocaleString('hu-HU',{dateStyle:'medium',timeStyle:'short'});
+const fmtX=o=>{const x=new Date(o.date);return x.getHours()==12&&!x.getMinutes()?fmtDay(x):fmtM(x)};
+const fmtDay=d=>new Date(d).toLocaleDateString('hu-HU',{dateStyle:'medium'});
+const loc=d=>{const x=new Date(d);x.setMinutes(x.getMinutes()-x.getTimezoneOffset());return x.toISOString().slice(0,16)};
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+
+const DEF={owner:'easyapphub',repo:'secure_db',branch:'main',path:'homeopatia/adatok.json'};
+const BR={B:'Boiron',V:'Helios UK - VickyWall SK',M:'Helios UK - Miroslav Novák CZ'};
+const STOCK=`Aconitum (Acon)|30C|V
+Arsenicum album (Ars)|200C|V
+Asarum europaeum (Asar)|200C|V
+Carcinosinum (Carc)|200C|V
+Causticum (Caust)|30C|B
+Lachesis (Lach)|200C|V
+Lachesis (Lach)|1M|V
+Lycopodium (Lyc)|30C|B
+Natrium muriaticum|200C|V
+Natrium muriaticum|1M|V
+Nux vomica (Nux-v)|200C|B
+Nux vomica (Nux-v)|30C|B
+Nux vomica (Nux-v)|1M|V
+Phosphorus (Phos)|200C|B
+Phosphorus (Phos)|200C|V
+Stramonium (Stram)|200C|B
+Sulfur (Sulph)|200C|B
+Sulfur (Sulph)|30C|B
+Carcinosinum (Carc)|1M|V
+Pulsatilla (Puls)|200C|V
+Sepia (Sep)|200C|V
+Lycopodium (Lyc)|200C|V
+Lycopodium (Lyc)|1M|V
+Ignatia amara (Ign)|200C|V
+Arnica Montana (Arn)|30C|B
+Cocculus Indicus (Cocc)|30C|V
+Arsenicum album (Ars)|30C|V
+Belladonna (Bell)|30C|V
+Apis (Apis)|30C|V
+Gelsemium (Gels)|30C|V
+Cantharis (Canth)|30C|V
+Glonoinum (Glon)|30C|V
+China (China)|30C|V
+Rhus Toxicodendron (Rhus-t)|30C|V
+Urtica Urens (Urt-u)|30C|V
+Calcarea Carbonica (Calc)|200C|V
+Calcarea Phosphorica (Calc-p)|200C|V
+Kali Carbonicum (Kali-c)|200C|B
+Nux vomica (Nux-v)|10M|M
+Causticum (Caust)|200C|M
+Causticum (Caust)|1M|M
+Lycopodium (Lyc)|10M|M
+Anacardium (Anac)|200C|M
+Anacardium (Anac)|1M|M
+Staphysagria (Staph)|200C|V
+Staphysagria (Staph)|1M|V
+Thuja (Thuya)|200C|V
+Thuja (Thuya)|1M|V
+Baryta Carbonica (Bar-C)|30C|M
+Baryta Carbonica (Bar-C)|200C|M
+Pulsatilla (Puls)|30C|M
+Psorinum (Psor)|30C|M
+Ledum (Led)|30C|M
+Tuberculinum (Tub)|30C|M
+Tuberculinum (Tub)|200C|M
+Cocculus Indicus (Cocc)|200C|M
+Graphites (Graph)|30C|M
+Sulfur (Sulph)|200C|V
+Sulfur (Sulph)|30C|V
+Nux vomica (Nux-v)|200C|V
+Nux vomica (Nux-v)|30C|V
+Bryonia (Bry)|30C|V
+Bryonia (Bry)|200C|V
+Staphysagria (Staph)|30C|V
+Phosphorus (Phos)|30C|V`,OWN=`2023.11.14|Lycopodium|200C|1x3
+2023.12.12|Carcinosin|200C|1x3
+2024.02.02|Gelsemium|200C|1x3
+2024.03.05|Nux Vomica|200C|1x3
+2024.04.04|Argentum Nitricum|200C|1x3
+2024.05.03|Gelsemium|1M|1x3
+2024.06.14|Aconitum|1M|1x3
+2024.07.12|Lycopodium|200C|1x3
+2024.08.09|Lycopodium|1M|1x3
+2024.09.20|Lycopodium|10M|1x3
+2024.10.24|Sulphur|200C|1x3
+2024.11.19|Argentum Nitricum|1M|1x3
+2024.12.20|Lachesis|1M|1x3
+2025.01.15|Asarum|200C|1x3
+2025.02.11|Arsenicum Album|200C|1x3
+2025.02.28|Causticum|30C|2x3 daily / 4 days
+2025.03.05|Nux Vomica|200C|2x3 (within 30 min)
+2025.04.02|Carcinosin|1M|1x3
+2025.05.10|Nux Vomica|1M|1x3
+2025.06.30|Nux Vomica|1M|1x3 repeat due to sick
+2025.07.15|Kali Carbonicum|200C|1x3
+2025.07.29|Lycopodium|30C|1x3
+2025.07.30|Lycopodium|200C|1x3
+2025.11.01|Natrium Muriaticum|200C|1x3
+2025.11.24|Nux Vomica|200C|1x3
+2025.12.09|Sulphur|200C|1x3
+2025.12.26|Lycopodium|200C|3x3 (within 24 hours)
+2026.01.15|Thuja|200C|1x3
+2026.03.10|Lycopodium|1M|1x3
+2026.05.20|Sulphur|30C|1x2
+2026.05.27|Sulphur|30C|1x2
+2026.06.03|Sulphur|30C|1x2
+2026.06.09|Nux Vomica|30C|1x2
+2026.06.30|Nux Vomica|30C|1x2
+2026.07.05|Lycopodium|200C|1x3
+2026.09.09|Sepia|200C|1x3
+2026.10.09|Ignatia Amara|200C|1x3
+2026.10.23|Lycopodium|1M|1x3
+2026.11.14|Nux Vomica|30C|1x3`,CLI=`Veronika|2024.11.21|Nux Vomica|200C|1x3
+Veronika|2024.12.29|Nux Vomica|1M|1x3
+Veronika|2025.02.16|Sulphur|200C|1x3
+Veronika|2025.03.20|Nux Vomica|1M|1x3
+Veronika|2025.05.08|Sepia|200C|1x3 / water
+Veronika|2025.06.24|Cocculus Indicus|30C|3x3 within 1 hour
+Adrián|2025.06.24|Cocculus Indicus|30C|1x3
+Veronika|2025.07.04|Cocculus Indicus|30C|3x3 within 1 hour
+Veronika|2025.11.06|Nux Vomica|200C|1x3
+Veronika|2026.01.07|Causticum|200C|1x3
+Veronika|2026.02.21|Arsenicum Album|200C|1x3
+H. Blanka|2025.11.10|Pulsatilla|200C|1x3
+H. Blanka|2025.12.17|Phosphorus|30C|10x3 (for 10 days)
+T. Évi|2025.04.01|Lycopodium|30C|1x3
+T. Évi|2025.04.25|Calcarea Carbonica|30C|1x3
+T. Évi|2025.07.15|Nux Vomica|30C|1x3
+T. Évi|2025.08.10|Sulphur|30C|1x3
+T. Évi|2025.10.08|Natrium Muriaticum|LM1|daily until February 2026
+T. Évi|2026.03.19|Natrium Muriaticum|30C|30x2 (for 30 days)
+Veronika|2026.03.21|Sepia|200C|1x3 / water
+Adrián|2026.03.21|Pulsatilla|30C|1x3
+Adrián|2026.03.22|Pulsatilla|200C|1x3
+Adrián|2026.04.03|Cocculus Indicus|30C|1x3
+Adrián|2026.04.06|Cocculus Indicus|30C|1x3
+Veronika|2026.4.3|Cocculus Indicus|30C|1x3
+Adrián|2026.04.25|Pulsatilla|30C|1x2
+H. Blanka|2026.7.16|Phosphorus|200C|1x3
+Veronika|2026.09.04|Lycopodium|200C|1x3
+Magda|2026.09.13|Nux Vomica|30C|1x3
+T. Évi|2026.09.22|Rhus Toxicodendron|15C|1x2 (for 14 days)
+Magda|2026.09.21|Nux Vomica|30C|1x3
+Beri|2026.09.23|Phosphorus|30C|1x3 (water)
+Beri|2026.09.25|Phosphorus|200C|1x3 (water)
+Beri|2026.09.25|Causticum|30C|1x3`;
+function mkSeed(){
+  const rows=x=>x.trim().split('\n').map(l=>l.split('|').map(s=>s.trim()));
+  const dt=s=>{const p=s.split('.').map(Number);return new Date(p[0],p[1]-1,p[2],12,0).toISOString()};
+  const o={v:2,remedies:[],clients:[],doses:[],log:[],updated:null},ids={};
+  rows(STOCK).forEach(r=>o.remedies.push({id:uid(),name:r[0],potency:r[1],brand:BR[r[2]],qty:1,bought:'',note:''}));
+  rows(OWN).forEach(r=>o.doses.push({id:uid(),clientId:'own',remedyId:'',name:r[1],potency:r[2],brand:'',dose:r[3],date:dt(r[0]),note:''}));
+  rows(CLI).forEach(r=>{if(!ids[r[0]]){ids[r[0]]=uid();o.clients.push({id:ids[r[0]],name:r[0],contact:'',note:''})}
+    o.doses.push({id:uid(),clientId:ids[r[0]],remedyId:'',name:r[2],potency:r[3],brand:'',dose:r[4],date:dt(r[1]),note:''})});
+  o.log.push({ts:new Date().toISOString(),msg:`Alapadatok betöltve: ${o.remedies.length} szer a készletben, ${o.doses.filter(d=>d.clientId=='own').length} saját bevétel, ${o.clients.length} kliens ${o.doses.filter(d=>d.clientId!='own').length} beadással`});
+  return o;
+}
+let S=(()=>{try{const x=JSON.parse(localStorage.hl2_data);if(x&&x.remedies)return x}catch(e){}const s=mkSeed();localStorage.hl2_data=JSON.stringify(s);return s})();
+let cfg=JSON.parse(localStorage.hl_cfg||'{}');
+const G=k=>cfg[k]||DEF[k];
+let view='home',sel=null,q='',logAll=false,sync={s:'local',t:null,m:''},timer;
+
+/* ---------- mentés, napló ---------- */
+function save(){S.updated=new Date().toISOString();localStorage.hl2_data=JSON.stringify(S);clearTimeout(timer);timer=setTimeout(push,1200);render()}
+function addLog(msg){S.log.unshift({ts:new Date().toISOString(),msg});save()}
+
+/* ---------- GitHub szinkron ---------- */
+const url=()=>`https://api.github.com/repos/${G('owner')}/${G('repo')}/contents/${G('path')}`;
+const hd=()=>({Authorization:'Bearer '+cfg.token,Accept:'application/vnd.github+json'});
+const ready=()=>cfg.token&&G('owner');
+function setSync(s,m=''){sync={s,t:s=='ok'?new Date():sync.t,m};drawSync()}
+async function getRemote(){
+  const r=await fetch(url()+'?ref='+(G('branch')),{headers:hd(),cache:'no-store'});
+  if(r.status==404)return null;
+  if(!r.ok)throw new Error('GitHub hiba: '+r.status);
+  const j=await r.json();return{sha:j.sha,data:JSON.parse(dec(j.content))};
+}
+async function push(){
+  if(!ready()){setSync('local');return}
+  setSync('busy');
+  try{
+    const r=await getRemote();
+    const body={message:'Adatok frissítése '+new Date().toISOString(),content:enc(JSON.stringify(S,null,1)),branch:G('branch')};
+    if(r)body.sha=r.sha;
+    const x=await fetch(url(),{method:'PUT',headers:hd(),body:JSON.stringify(body)});
+    if(!x.ok)throw new Error('GitHub hiba: '+x.status);
+    setSync('ok');
+  }catch(e){setSync('err',e.message)}
+}
+async function pull(){
+  if(!ready()){setSync('local');return}
+  setSync('busy');
+  try{
+    const r=await getRemote();
+    if(!r){await push();return}
+    if(!r.data.v){await push();return}
+    if(!S.updated||(r.data.updated||'')>S.updated){S=r.data;localStorage.hl2_data=JSON.stringify(S);render()}
+    else if((r.data.updated||'')<S.updated){await push();return}
+    setSync('ok');
+  }catch(e){setSync('err',e.message)}
+}
+function drawSync(){
+  const e=$('#sync'),m={local:['Csak helyi mentés',''],busy:['Szinkronizálás…',''],ok:['Szinkronizálva '+(sync.t?sync.t.toLocaleTimeString('hu-HU',{timeStyle:'short'}):''),'ok'],err:['Szinkronhiba: '+sync.m,'err']}[sync.s];
+  e.textContent=m[0];e.className='chip '+m[1];
+}
+
+/* ---------- kontroll szabályok ---------- */
+function rule(p){
+  p=(p||'').toUpperCase().replace(/\s/g,'');let m;
+  if(/^LM|LM$|^Q/.test(p))return null;
+  if(m=p.match(/^(\d+)C(H)?$/)){const n=+m[1];return n<=30?[3,7]:n<=200?[14,28]:[28,42]}
+  if(/^\d*M$/.test(p))return[28,42];
+  return null;
+}
+function control(d){
+  const r=rule(d.potency);if(!r)return null;
+  const from=addDays(d.date,r[0]),to=addDays(d.date,r[1]),now=new Date();
+  let st,cls;
+  if(now<from){const n=Math.ceil((from-now)/864e5);st=n==1?'holnap kezdődik':n+' nap múlva kezdődik';cls='wait'}
+  else if(now<=addDays(to,1)){st='kontroll esedékes';cls='due'}
+  else{st='az időablak lejárt';cls='late'}
+  return{from,to,st,cls};
+}
+const ctrlHtml=d=>{const c=control(d);return c?`${fmtDay(c.from)} – ${fmtDay(c.to)}<br><span class="chip ${c.cls}">${c.st}</span>`:'<span class="muted">egyéni, nincs szabály</span>'};
+
+/* ---------- párbeszédek ---------- */
+const dlg=$('#dlg');
+function openForm(title,html,fn){
+  dlg.innerHTML=`<form class="dlgbox"><h3>${title}</h3>${html}<div class="btns"><button type="button" class="ghost" data-a="close">Mégse</button><button class="primary">Mentés</button></div></form>`;
+  dlg.onclose=null;const f=dlg.querySelector('form');
+  f.onsubmit=e=>{e.preventDefault();fn(Object.fromEntries(new FormData(f)));dlg.close()};
+  dlg.showModal();return f;
+}
+function confirmDel(text,fn){
+  dlg.innerHTML=`<form method="dialog" class="dlgbox"><h3>Törlés megerősítése</h3><p>${text}</p><div class="btns"><button value="cancel" class="ghost">Mégse</button><button value="ok" class="danger">Igen, törlöm</button></div></form>`;
+  dlg.returnValue='';dlg.onclose=()=>{if(dlg.returnValue=='ok')fn()};dlg.showModal();
+}
+const fld=(l,n,v='',a='')=>`<label>${l}<input name="${n}" value="${esc(v)}" ${a}></label>`;
+const dl=(id,arr)=>`<datalist id="${id}">${arr.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;
+const brandList=()=>[...new Set([...BRANDS,...S.remedies.map(r=>r.brand).filter(Boolean)])];
+const rName=r=>`${r.name} ${r.potency||''}`.trim();
+
+/* ---------- szerek ---------- */
+function remedyForm(id){
+  const r=S.remedies.find(x=>x.id==id)||{name:'',potency:'',brand:'',qty:1,bought:new Date().toISOString().slice(0,10),note:''};
+  openForm(id?'Szer szerkesztése':'Új szer felvétele',
+    fld('Szer neve','name',r.name,'required placeholder="pl. Arnica montana"')+
+    fld('Potencia (hígítás)','potency',r.potency,'list="pots" placeholder="pl. 30C, 200C, 1M, LM1"')+
+    fld('Gyártó','brand',r.brand,'list="brands" placeholder="pl. Boiron"')+
+    fld('Mennyiség (db)','qty',r.qty,'type="number" min="0" step="1"')+
+    fld('Vásárlás dátuma','bought',r.bought,'type="date"')+
+    `<label>Megjegyzés<textarea name="note" rows="2">${esc(r.note)}</textarea></label>`+dl('pots',POTS)+dl('brands',brandList()),
+    d=>{
+      const o={name:d.name.trim(),potency:d.potency.trim(),brand:d.brand.trim(),qty:+d.qty||0,bought:d.bought,note:d.note.trim()};
+      if(id){Object.assign(S.remedies.find(x=>x.id==id),o);addLog(`Szer módosítva: ${rName(o)} (${o.brand||'gyártó nélkül'}), ${o.qty} db`)}
+      else{S.remedies.push({id:uid(),...o});addLog(`Új szer felvéve: ${rName(o)} (${o.brand||'gyártó nélkül'}), ${o.qty} db`)}
+    });
+}
+function remedies(){
+  const t=q.toLowerCase(),L=S.remedies.filter(r=>(r.name+r.potency+r.brand).toLowerCase().includes(t)).sort((a,b)=>a.name.localeCompare(b.name,'hu'));
+  return `<div class="card"><div class="row"><h2>Készlet</h2><div class="row"><input id="q" placeholder="Keresés szer vagy gyártó szerint" value="${esc(q)}" style="width:260px"><button class="primary" data-a="newR">Új szer</button></div></div>
+  <div class="wrap"><table><tr><th>Szer</th><th>Potencia</th><th>Gyártó</th><th>Db</th><th>Vásárolva</th><th></th></tr>
+  ${L.map(r=>`<tr><td><b>${esc(r.name)}</b>${r.note?`<br><span class="note">${esc(r.note)}</span>`:''}</td><td>${esc(r.potency)}</td><td>${esc(r.brand)}</td>
+  <td><span class="qty"><button class="sm" data-a="qty" data-id="${r.id}" data-d="-1" aria-label="Csökkentés">−</button><b class="${r.qty<1?'low':''}">${r.qty}</b><button class="sm" data-a="qty" data-id="${r.id}" data-d="1" aria-label="Növelés">+</button></span></td>
+  <td>${r.bought?fmtDay(r.bought):''}</td><td><button class="sm" data-a="editR" data-id="${r.id}">Szerkeszt</button> <button class="sm ghost" data-a="delR" data-id="${r.id}">Töröl</button></td></tr>`).join('')||'<tr><td colspan="6" class="muted">Még nincs szer a készletben. Vegyél fel egyet az „Új szer” gombbal.</td></tr>'}
+  </table></div></div>`;
+}
+
+/* ---------- kliensek, beadások ---------- */
+function clientForm(id){
+  const c=S.clients.find(x=>x.id==id)||{name:'',contact:'',note:''};
+  openForm(id?'Kliens szerkesztése':'Új kliens',
+    fld('Név','name',c.name,'required')+fld('Elérhetőség (telefon vagy e-mail)','contact',c.contact)+
+    `<label>Megjegyzés<textarea name="note" rows="3">${esc(c.note)}</textarea></label>`,
+    d=>{
+      const o={name:d.name.trim(),contact:d.contact.trim(),note:d.note.trim()};
+      if(id){Object.assign(S.clients.find(x=>x.id==id),o);addLog('Kliens módosítva: '+o.name)}
+      else{const n={id:uid(),...o};S.clients.push(n);sel=n.id;addLog('Új kliens felvéve: '+o.name)}
+    });
+}
+function doseForm(cid,id){
+  const d0=S.doses.find(x=>x.id==id)||{remedyId:'',name:'',potency:'',brand:'',dose:'',date:new Date().toISOString(),note:''};
+  const f=openForm(id?'Beadás szerkesztése':'Új beadás',
+    `<label>Szer a készletből<select name="rid"><option value="">Egyéb (kézi megadás)</option>${S.remedies.map(r=>`<option value="${r.id}" ${r.id==d0.remedyId?'selected':''}>${esc(rName(r))}${r.brand?' – '+esc(r.brand):''}</option>`).join('')}</select></label>`+
+    fld('Szer neve','name',d0.name,'required')+fld('Potencia','potency',d0.potency,'list="pots" required placeholder="pl. 30C"')+
+    fld('Gyártó','brand',d0.brand,'list="brands"')+fld('Adag','dose',d0.dose||'','placeholder="pl. 1x3"')+
+    fld('Bevétel ideje','date',loc(d0.date),'type="datetime-local" required')+
+    `<p class="note">Alapértelmezés: most vette be. Szükség esetén módosítsd az időpontot.</p><label>Megjegyzés<textarea name="note" rows="2">${esc(d0.note)}</textarea></label>`+dl('pots',POTS)+dl('brands',brandList()),
+    d=>{
+      const o={remedyId:d.rid,name:d.name.trim(),potency:d.potency.trim(),brand:d.brand.trim(),dose:d.dose.trim(),date:new Date(d.date).toISOString(),note:d.note.trim()};
+      const cn=cid=='own'?'Saját szedés':S.clients.find(x=>x.id==cid).name;
+      if(id){Object.assign(S.doses.find(x=>x.id==id),o);addLog(`Beadás módosítva: ${cn} – ${rName(o)}, ${fmtX(o)}`)}
+      else{S.doses.push({id:uid(),clientId:cid,...o});addLog(`Beadás: ${cn} – ${rName(o)}, ${fmtX(o)}`)}
+    });
+  f.rid.onchange=()=>{const r=S.remedies.find(x=>x.id==f.rid.value);if(r){f.name.value=r.name;f.potency.value=r.potency;f.brand.value=r.brand}};
+}
+function clients(){
+  const L=[...S.clients].sort((a,b)=>a.name.localeCompare(b.name,'hu')),c=S.clients.find(x=>x.id==sel);
+  let det='<div class="card muted">Válassz egy klienst, vagy vegyél fel újat.</div>';
+  if(c){
+    const D=S.doses.filter(d=>d.clientId==c.id).sort((a,b)=>b.date.localeCompare(a.date));
+    det=`<div class="card"><div class="row"><div><h2>${esc(c.name)}</h2><div class="note">${esc(c.contact)}</div></div>
+    <div class="row"><button class="primary" data-a="newD" data-id="${c.id}">Új beadás</button><button data-a="editC" data-id="${c.id}">Szerkeszt</button><button class="ghost" data-a="delC" data-id="${c.id}">Töröl</button></div></div>
+    ${c.note?`<p>${esc(c.note)}</p>`:''}
+    <div class="wrap"><table><tr><th>Bevétel ideje</th><th>Szer</th><th>Potencia</th><th>Adag</th><th>Következő kontroll (elméleti)</th><th></th></tr>
+    ${D.map(d=>`<tr><td>${fmtX(d)}</td><td><b>${esc(d.name)}</b>${d.brand?`<br><span class="note">${esc(d.brand)}</span>`:''}${d.note?`<br><span class="note">${esc(d.note)}</span>`:''}</td><td>${esc(d.potency)}</td><td>${esc(d.dose)}</td><td>${ctrlHtml(d)}</td>
+    <td><button class="sm" data-a="editD" data-id="${d.id}">Szerkeszt</button> <button class="sm ghost" data-a="delD" data-id="${d.id}">Töröl</button></td></tr>`).join('')||'<tr><td colspan="6" class="muted">Még nincs beadás rögzítve.</td></tr>'}
+    </table></div></div>`;
+  }
+  return `<div class="two"><div class="card list"><div class="row"><h2>Kliensek</h2><button class="primary sm" data-a="newC">Új</button></div><div style="margin-top:12px">
+  ${L.map(x=>`<button class="item ${x.id==sel?'on':''}" data-a="selC" data-id="${x.id}">${esc(x.name)}<span class="note"> · ${S.doses.filter(d=>d.clientId==x.id).length} beadás</span></button>`).join('')||'<span class="muted">Még nincs kliens.</span>'}</div></div><div>${det}</div></div>`;
+}
+
+function own(){
+  const D=S.doses.filter(d=>d.clientId=='own').sort((a,b)=>b.date.localeCompare(a.date));
+  return `<div class="card"><div class="row"><div><h2>Saját szereim</h2><div class="note">A saját szedésű szerek naplója</div></div><button class="primary" data-a="newD" data-id="own">Új bevétel</button></div>
+  <div class="wrap"><table><tr><th>Bevétel ideje</th><th>Szer</th><th>Potencia</th><th>Adag</th><th>Következő kontroll (elméleti)</th><th></th></tr>
+  ${D.map(d=>`<tr><td>${fmtX(d)}</td><td><b>${esc(d.name)}</b>${d.brand?`<br><span class="note">${esc(d.brand)}</span>`:''}${d.note?`<br><span class="note">${esc(d.note)}</span>`:''}</td><td>${esc(d.potency)}</td><td>${esc(d.dose)}</td><td>${ctrlHtml(d)}</td>
+  <td><button class="sm" data-a="editD" data-id="${d.id}">Szerkeszt</button> <button class="sm ghost" data-a="delD" data-id="${d.id}">Töröl</button></td></tr>`).join('')||'<tr><td colspan="6" class="muted">Még nincs rögzített bevétel.</td></tr>'}
+  </table></div></div>`;
+}
+
+/* ---------- áttekintés ---------- */
+function home(){
+  const since=addDays(new Date(),-30).toISOString(),low=S.remedies.filter(r=>r.qty<1).length;
+  const up=[...S.clients,{id:'own',name:'Saját szedés'}].map(c=>{const d=S.doses.filter(x=>x.clientId==c.id).sort((a,b)=>b.date.localeCompare(a.date))[0];return d&&control(d)?{c,d,k:control(d)}:null}).filter(Boolean).sort((a,b)=>a.k.from-b.k.from);
+  return `<div class="grid"><div class="card stat"><b>${S.remedies.length}</b>szer a készletben${low?`<br><span class="low">${low} fogyott el</span>`:''}</div>
+  <div class="card stat"><b>${S.clients.length}</b>kliens</div><div class="card stat"><b>${S.doses.filter(d=>d.clientId!='own'&&d.date>=since).length}</b>beadás az elmúlt 30 napban</div></div>
+  <div class="card"><h2>Közelgő kontrollok</h2><p class="note">Kliensenként a legutóbbi beadás alapján.</p><div class="wrap"><table><tr><th>Kliens</th><th>Utolsó beadás</th><th>Kontroll időablak</th></tr>
+  ${up.map(u=>`<tr><td><button class="sm" data-a="selC" data-id="${u.c.id}">${esc(u.c.name)}</button></td><td>${esc(rName(u.d))}<br><span class="note">${fmtX(u.d)}</span></td><td>${fmtDay(u.k.from)} – ${fmtDay(u.k.to)}<br><span class="chip ${u.k.cls}">${u.k.st}</span></td></tr>`).join('')||'<tr><td colspan="3" class="muted">Nincs kontrollra váró beadás.</td></tr>'}</table></div></div>`;
+}
+
+/* ---------- beállítások ---------- */
+function settings(){
+  return `<div class="card"><h2>GitHub szinkron</h2><p class="note">A token csak ebben a böngészőben tárolódik, a kódban nem szerepel. Használj fine-grained tokent, amely kizárólag a privát adat-repository „Contents: Read and write” jogát kapja.</p>
+  <form id="cfg">${fld('GitHub felhasználónév','owner',G('owner'))}${fld('Privát repository','repo',G('repo'))}${fld('Ág (branch)','branch',G('branch'))}${fld('Fájl elérési útja','path',G('path'))}
+  <label>Személyes hozzáférési token<input name="token" type="password" value="${esc(cfg.token||'')}" autocomplete="off"></label>
+  <div class="row" style="margin-top:14px;justify-content:flex-start"><button class="primary">Mentés és szinkronizálás</button><button type="button" data-a="exp">Exportálás (JSON)</button><button type="button" data-a="imp">Importálás</button></div></form></div>
+  <div class="card"><h2>Kontroll szabályok</h2><ul><li>C potencia 30C-ig: 3–7 nap múlva</li><li>C potencia 31C–200C között (pl. 200C): 2–4 hét múlva</li><li>1M és efölött: 4–6 hét múlva</li><li>LM és egyéb potenciák: nincs szabály, egyéni megítélés</li></ul></div>`;
+}
+
+/* ---------- megjelenítés ---------- */
+const TABS=[['home','Áttekintés'],['rem','Készlet'],['cli','Kliensek'],['own','Saját szereim'],['set','Beállítások']];
+function render(){
+  $('#nav').innerHTML=TABS.map(t=>`<button class="${t[0]==view?'on':''}" data-a="tab" data-id="${t[0]}">${t[1]}</button>`).join('');
+  const fo=document.activeElement&&document.activeElement.id=='q';
+  $('#main').innerHTML={home,rem:remedies,cli:clients,own,set:settings}[view]();
+  const L=S.log,rows=(logAll?L:L.slice(0,6)).map(l=>`<li><time>${fmtD(l.ts)}</time>${esc(l.msg)}</li>`).join('')||'<li class="muted">Még nincs bejegyzés.</li>';
+  $('#logbox').innerHTML=`<section class="card" id="log"><div class="row"><h2>Napló</h2><button class="ghost sm" data-a="logall">${logAll?'Kevesebb':'Teljes napló ('+L.length+')'}</button></div><ul>${rows}</ul></section>`;
+  const qi=$('#q');if(qi){qi.oninput=()=>{q=qi.value;const p=qi.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(p,p)}}
+  const cf=$('#cfg');if(cf)cf.onsubmit=e=>{e.preventDefault();cfg=Object.fromEntries(new FormData(cf));Object.keys(cfg).forEach(k=>cfg[k]=cfg[k].trim());localStorage.hl_cfg=JSON.stringify(cfg);addLog('Szinkron beállítások mentve');pull()};
+  drawSync();
+}
+
+/* ---------- műveletek ---------- */
+const A={
+  tab:id=>{view=id;q='';render()},close:()=>dlg.close(),logall:()=>{logAll=!logAll;render()},
+  newR:()=>remedyForm(),editR:id=>remedyForm(id),
+  delR:id=>{const r=S.remedies.find(x=>x.id==id);confirmDel(`Biztosan törlöd ezt a szert: <b>${esc(rName(r))}</b>?`,()=>{S.remedies=S.remedies.filter(x=>x.id!=id);addLog('Törölve (szer): '+rName(r)+(r.brand?' – '+r.brand:''))})},
+  qty:(id,b)=>{const r=S.remedies.find(x=>x.id==id),n=Math.max(0,r.qty+ +b.dataset.d);if(n==r.qty)return;const o=r.qty;r.qty=n;addLog(`Készlet: ${rName(r)} ${o} → ${n} db`)},
+  newC:()=>clientForm(),editC:id=>clientForm(id),selC:id=>{if(id=='own')view='own';else{sel=id;view='cli'}render()},
+  delC:id=>{const c=S.clients.find(x=>x.id==id),n=S.doses.filter(d=>d.clientId==id).length;confirmDel(`Biztosan törlöd a kliens adatlapját: <b>${esc(c.name)}</b>? A hozzá tartozó ${n} beadás is törlődik.`,()=>{S.clients=S.clients.filter(x=>x.id!=id);S.doses=S.doses.filter(d=>d.clientId!=id);sel=null;addLog(`Törölve (kliens): ${c.name}, ${n} beadással együtt`)})},
+  newD:id=>doseForm(id),editD:id=>doseForm(S.doses.find(x=>x.id==id).clientId,id),
+  delD:id=>{const d=S.doses.find(x=>x.id==id),c=S.clients.find(x=>x.id==d.clientId)||{name:'Saját szedés'};confirmDel(`Biztosan törlöd ezt a beadást: <b>${esc(c.name)} – ${esc(rName(d))}</b>, ${fmtX(d)}?`,()=>{S.doses=S.doses.filter(x=>x.id!=id);addLog(`Törölve (beadás): ${c.name} – ${rName(d)}, ${fmtX(d)}`)})},
+  exp:()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download='homeopatia-leltar-'+new Date().toISOString().slice(0,10)+'.json';a.click();addLog('Adatok exportálva')},
+  imp:()=>{const i=document.createElement('input');i.type='file';i.accept='.json';i.onchange=async()=>{try{const d=JSON.parse(await i.files[0].text());if(!d.remedies||!d.clients||!d.doses)throw 0;S=d;S.v=2;addLog('Adatok importálva fájlból')}catch(e){alert('Az importálás nem sikerült: érvénytelen fájl.')}};i.click()}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&A[b.dataset.a])A[b.dataset.a](b.dataset.id,b)});
+render();pull();
+</script>
+</body>
+</html>
